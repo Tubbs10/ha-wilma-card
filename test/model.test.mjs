@@ -103,6 +103,20 @@ test('kokeet, arvosanat, huomiot ja kehut', () => {
   assert.deepEqual(m.kehut.rivit, [{ otsikko: 'Hyvä tunti', teksti: '', aine: 'Liikunta', opettaja: 'Ope Olli', paiva: null }]);
 });
 
+test('arvosanat grades-attribuutista: myös luetut, uusin ensin, vain 7 päivää', () => {
+  const m = wilmaModel(sensorit({
+    arvosanat: { state: '1', attributes: {
+      grade_1: '2026-09-01 · MA MA09 · 8 · Vanha',
+      grades: [
+        { date: '2026-10-05', subject: 'YM YM09', grade: '9', name: 'Koe 1', seen: false },
+        { date: '2026-10-02', subject: 'ENA1 ENA109', grade: '9+', name: 'Sanakoe', seen: true },
+        { date: '2026-09-01', subject: 'MA MA09', grade: '8', name: 'Vanha', seen: false },
+      ],
+    } },
+  }), ma(16));
+  assert.deepEqual(m.arvosanat.map((a) => `${a.arvosana} ${a.aine} ${a.paivays}`), ['9 Ympäristöoppi tänään', '9+ Englanti pe 2.10.']);
+});
+
 test('puuttuvat sensorit eivät kaada korttia ja teksti escapataan', () => {
   const tyhja = wilmaModel(() => undefined, ma(12));
   assert.equal(tyhja.paiva, null);
