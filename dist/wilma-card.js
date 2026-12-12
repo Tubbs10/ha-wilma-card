@@ -15,7 +15,7 @@
  * ks. test/model.test.mjs.
  */
 
-const VERSION = '1.0.11';
+const VERSION = '1.0.12';
 
 // Oppiaineet: [koodin alku tai sana nimessä, nimi]. Myöhempi osuma voittaa.
 const KOODIT = [
@@ -435,9 +435,22 @@ function wilmaModel(s, nyt, asetukset = {}) {
   for (const v of [...viestilista, ...kiinnitetyt]) { v.paiva = isoPaiva(v.aika); v.paivays = pvm(v.aika); }
   const muutViestit = viestilista.filter((v) => !kiinnitetyt.includes(v));
 
-  /* Arvosanat: "2026-09-28 · ENA1 ENA109 · 10 · KPL 5 sanakoe". */
-  const arvosanat = kerää('arvosanat', 'grade_', true, 0, [], []).slice(0, ENINTAAN).map((o) => ({
-    arvosana: o[2] || '', aine: aine(o[1] || '', al).nimi, kuvaus: o.slice(3).join(SEP), paivays: pvm(o[0]),
+  /*
+   * Arvosanat. Sensorin grades-attribuutista (myös Wilmassa jo luetut, uusin ensin); ilman sitä
+   * lukemattomien riveistä "2026-09-28 · ENA1 ENA109 · 10 · KPL 5 sanakoe".
+   */
+  const arvosanasensori = s('arvosanat');
+  const arvosanalista = arvosanasensori && arvosanasensori.attributes && Array.isArray(arvosanasensori.attributes.grades)
+    ? arvosanasensori.attributes.grades
+      .map((g) => [String(g.date || ''), String(g.subject || ''), String(g.grade || ''), String(g.name || '')].map((x) => {
+        for (const t of tunnisteet) if (x.endsWith(', ' + t)) return x.slice(0, -(t.length + 2));
+        return x;
+      }))
+      .filter((o) => o[0].slice(0, 10) >= raja)
+      .sort((a, b) => b[0].slice(0, 10).localeCompare(a[0].slice(0, 10)))
+    : kerää('arvosanat', 'grade_', true, 0, [], []);
+  const arvosanat = arvosanalista.slice(0, ENINTAAN).map((o) => ({
+    arvosana: o[2] || '', aine: aine(o[1] || '', al).nimi, kuvaus: o.slice(3).filter(Boolean).join(SEP), paivays: pvm(o[0]),
   }));
 
   /*
